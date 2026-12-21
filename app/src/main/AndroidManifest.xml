@@ -20,6 +20,9 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/ai_accessibility_service" />
         </service>
+        <service
+            android:name=".AssistantBubbleService"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
