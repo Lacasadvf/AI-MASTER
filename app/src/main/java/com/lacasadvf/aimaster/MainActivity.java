@@ -190,14 +190,14 @@ public class MainActivity extends Activity {
     private void showSettings() {
         buildShell("الإعدادات");
 
-        addCard(content, "مفتاح OpenAI API",
-                "أدخل مفتاحك هنا لتغييره لاحقاً دون تعديل ملفات المشروع. يُحفظ محلياً مشفّراً على هذا الهاتف.");
+        addCard(content, "مركز مزودي الذكاء الاصطناعي",
+                "يدعم OpenRouter الذي يتيح الوصول إلى مئات النماذج من أكثر من 100 مزود، كما يمكنك إدخال رابط API متوافق مع OpenAI لأي مزود آخر.");
         EditText apiKeyInput = new EditText(this);
         apiKeyInput.setSingleLine(true);
         apiKeyInput.setTextSize(14);
         apiKeyInput.setTextColor(Color.WHITE);
         apiKeyInput.setHintTextColor(Color.rgb(150, 164, 180));
-        apiKeyInput.setHint("sk-...");
+        apiKeyInput.setHint("مفتاح API للمزود أو OpenRouter");
         apiKeyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
                 android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         apiKeyInput.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -206,6 +206,41 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
         keyParams.bottomMargin = dp(10);
         content.addView(apiKeyInput, keyParams);
+
+        EditText endpointInput = new EditText(this);
+        endpointInput.setSingleLine(true);
+        endpointInput.setTextColor(Color.WHITE);
+        endpointInput.setHintTextColor(Color.rgb(150, 164, 180));
+        endpointInput.setText(AIProviderSettings.endpoint(this));
+        endpointInput.setTextSize(12);
+        endpointInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+        endpointInput.setBackground(rounded(PANEL, 12));
+        content.addView(endpointInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        addLabel(content, "رابط Chat Completions API (HTTPS)", 13, true);
+
+        EditText modelInput = new EditText(this);
+        modelInput.setSingleLine(true);
+        modelInput.setTextColor(Color.WHITE);
+        modelInput.setHintTextColor(Color.rgb(150, 164, 180));
+        modelInput.setText(AIProviderSettings.model(this));
+        modelInput.setHint("معرف النموذج مثل provider/model");
+        modelInput.setTextSize(13);
+        modelInput.setPadding(dp(14), dp(10), dp(14), dp(10));
+        modelInput.setBackground(rounded(PANEL, 12));
+        content.addView(modelInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        addLabel(content, "معرف النموذج", 13, true);
+
+        addAction(content, "حفظ إعدادات المزود والنموذج", () -> {
+            try {
+                AIProviderSettings.save(this, endpointInput.getText().toString(),
+                        modelInput.getText().toString());
+                Toast.makeText(this, "تم حفظ إعدادات الاتصال", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
 
         TextView keyStatus = text(ApiKeyStore.hasKey(this)
                 ? "الحالة: يوجد مفتاح محفوظ على هذا الهاتف"
@@ -216,8 +251,8 @@ public class MainActivity extends Activity {
 
         addAction(content, "حفظ المفتاح / استبدال المفتاح الحالي", () -> {
             String value = apiKeyInput.getText().toString().trim();
-            if (value.length() < 20 || !value.startsWith("sk-")) {
-                Toast.makeText(this, "تحقق من المفتاح؛ يجب أن يكون مفتاح API صالحاً.", Toast.LENGTH_LONG).show();
+            if (value.length() < 16) {
+                Toast.makeText(this, "أدخل مفتاح API صالحاً من مزود الخدمة.", Toast.LENGTH_LONG).show();
                 return;
             }
             try {
@@ -230,13 +265,13 @@ public class MainActivity extends Activity {
             }
         });
         addAction(content, "اختبار اتصال OpenAI", () -> {
-            Toast.makeText(this, "جارٍ اختبار الاتصال بنموذج OpenAI...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "جارٍ اختبار اتصال مزود الذكاء الاصطناعي...", Toast.LENGTH_SHORT).show();
             OpenAIClient.send(getApplicationContext(),
-                    "أجب بالعربية بجملة قصيرة: هل اتصال AI MASTER بخدمة OpenAI يعمل؟",
+                    "أجب بالعربية بجملة قصيرة: هل اتصال AI MASTER بمزود الذكاء الاصطناعي يعمل؟",
                     new OpenAIClient.Callback() {
                         @Override public void onSuccess(String answer) {
                             runOnUiThread(() -> new android.app.AlertDialog.Builder(MainActivity.this)
-                                    .setTitle("نجح اتصال OpenAI")
+                                    .setTitle("نجح اتصال مزود الذكاء الاصطناعي")
                                     .setMessage(answer)
                                     .setPositiveButton("حسناً", null)
                                     .show());
@@ -256,7 +291,8 @@ public class MainActivity extends Activity {
             keyStatus.setText("الحالة: لم تتم إضافة مفتاح بعد");
             Toast.makeText(this, "تم حذف المفتاح من هذا الجهاز", Toast.LENGTH_SHORT).show();
         });
-        addCard(content, "تنبيه أمني",
+        addCard(content, "معلومة عن التوافق",
+                "يعمل الاتصال المباشر مع المزودين الذين يقدمون واجهة OpenAI-compatible. ليس كل موقع ذكاء اصطناعي يتيح API أو يستخدم الصيغة نفسها. OpenRouter يوفر بوابة موحدة لأكثر من 100 مزود ومئات النماذج.\n\nتنبيه أمني",
                 "المفتاح محفوظ مشفّراً باستخدام Android Keystore. إدخاله داخل التطبيق يجعل المفتاح متاحاً للتطبيق على جهازك؛ للاستخدام العام أو توزيع التطبيق يُفضّل تمرير الطلبات عبر خادم آمن حتى لا يمكن استخراج مفتاحك من التطبيق أو حركة الشبكة.");
 
         addCard(content, "أذونات التطبيق",
