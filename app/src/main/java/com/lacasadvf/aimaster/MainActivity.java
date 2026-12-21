@@ -1,6 +1,9 @@
 package com.lacasadvf.aimaster;
 
 import android.app.Activity;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.view.accessibility.AccessibilityManager;
+import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Color;
@@ -160,9 +163,11 @@ public class MainActivity extends Activity {
         addCard(content, "فحص الجهاز",
                 "اعرض إصدار أندرويد وحالة الإذن المطلوب للظهور فوق التطبيقات.");
         addAction(content, "تشغيل فحص الجهاز", () -> showDiagnostics());
+        addAction(content, "تفعيل خدمة التحكم المساعد", () -> openAccessibilitySettings());
         addCard(content, "النافذة العائمة",
                 "يتطلب إظهار عناصر فوق التطبيقات موافقتك من إعدادات أندرويد.");
         addAction(content, "إعداد إذن الظهور فوق التطبيقات", () -> openOverlaySettings());
+        addAction(content, "إعداد خدمة إمكانية الوصول", () -> openAccessibilitySettings());
         addCard(content, "مساعدة الألعاب",
                 "سيتم تفعيل تحليل الشاشة وأدوات المساعدة بعد إضافة خدماتها واختبارها. لا ينفذ هذا الإصدار نقرات داخل الألعاب.");
     }
@@ -194,8 +199,11 @@ public class MainActivity extends Activity {
                 + " (API " + Build.VERSION.SDK_INT + ")");
         addCard(content, "إذن الظهور فوق التطبيقات",
                 overlay ? "مسموح" : "غير ممنوح — افتح الإعدادات لمنحه إذا رغبت.");
+        addCard(content, "خدمة التحكم المساعد",
+                isAccessibilityEnabled() ? "مفعّلة — يمكن للتطبيق قراءة عناصر الواجهة وتنفيذ إيماءات بعد موافقتك." : "غير مفعّلة — افتح إعدادات إمكانية الوصول وفعّل AI MASTER.");
         addCard(content, "حالة المساعد",
-                "واجهة التطبيق تعمل. خدمات التحكم وتحليل الألعاب لم تُضف بعد إلى هذا الإصدار.");
+                "إصدار تأسيسي للتحكم المصرّح به. تحليل الشاشة بالذكاء الاصطناعي واللعب التلقائي يحتاجان إلى ربط خدمة النموذج واختبارهما لاحقاً.");
+        if (!isAccessibilityEnabled()) addAction(content, "تفعيل خدمة إمكانية الوصول", () -> openAccessibilitySettings());
         if (!overlay) {
             addAction(content, "منح إذن الظهور فوق التطبيقات", () -> openOverlaySettings());
         }
@@ -203,7 +211,7 @@ public class MainActivity extends Activity {
         addAction(content, "العودة للرئيسية", () -> showHome());
     }
 
-    private void openOverlaySettings() {
+    private boolean isAccessibilityEnabled() {\n        AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);\n        if (manager == null) return false;\n        String expected = getPackageName() + "/" + AIControlService.class.getName();\n        for (AccessibilityServiceInfo info : manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {\n            if (info.getId() != null && info.getId().equalsIgnoreCase(expected)) return true;\n        }\n        return false;\n    }\n\n    private void openAccessibilitySettings() {\n        try {\n            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));\n        } catch (Exception e) {\n            Toast.makeText(this, "تعذر فتح إعدادات إمكانية الوصول", Toast.LENGTH_LONG).show();\n        }\n    }\n\n    private void openOverlaySettings() {
         if (Build.VERSION.SDK_INT < 23) {
             Toast.makeText(this, "هذا الإذن غير مطلوب على إصدار أندرويد الحالي", Toast.LENGTH_LONG).show();
             return;
