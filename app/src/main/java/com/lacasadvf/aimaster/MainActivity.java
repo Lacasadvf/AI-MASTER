@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -174,6 +175,55 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         buildShell("الإعدادات");
+
+        addCard(content, "مفتاح OpenAI API",
+                "أدخل مفتاحك هنا لتغييره لاحقاً دون تعديل ملفات المشروع. يُحفظ محلياً مشفّراً على هذا الهاتف.");
+        EditText apiKeyInput = new EditText(this);
+        apiKeyInput.setSingleLine(true);
+        apiKeyInput.setTextSize(14);
+        apiKeyInput.setTextColor(Color.WHITE);
+        apiKeyInput.setHintTextColor(Color.rgb(150, 164, 180));
+        apiKeyInput.setHint("sk-...");
+        apiKeyInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        apiKeyInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        apiKeyInput.setBackground(rounded(PANEL, 12));
+        LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54));
+        keyParams.bottomMargin = dp(10);
+        content.addView(apiKeyInput, keyParams);
+
+        TextView keyStatus = text(ApiKeyStore.hasKey(this)
+                ? "الحالة: يوجد مفتاح محفوظ على هذا الهاتف"
+                : "الحالة: لم تتم إضافة مفتاح بعد", 13,
+                Color.rgb(190, 202, 216), false);
+        keyStatus.setPadding(0, dp(2), 0, dp(10));
+        content.addView(keyStatus);
+
+        addAction(content, "حفظ المفتاح / استبدال المفتاح الحالي", () -> {
+            String value = apiKeyInput.getText().toString().trim();
+            if (value.length() < 20 || !value.startsWith("sk-")) {
+                Toast.makeText(this, "تحقق من المفتاح؛ يجب أن يكون مفتاح API صالحاً.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                ApiKeyStore.save(this, value);
+                apiKeyInput.setText("");
+                keyStatus.setText("الحالة: تم حفظ المفتاح مشفّراً على هذا الهاتف");
+                Toast.makeText(this, "تم حفظ المفتاح بأمان على الجهاز", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "تعذر حفظ المفتاح: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+        addAction(content, "حذف المفتاح المحفوظ", () -> {
+            ApiKeyStore.clear(this);
+            apiKeyInput.setText("");
+            keyStatus.setText("الحالة: لم تتم إضافة مفتاح بعد");
+            Toast.makeText(this, "تم حذف المفتاح من هذا الجهاز", Toast.LENGTH_SHORT).show();
+        });
+        addCard(content, "تنبيه أمني",
+                "المفتاح محفوظ مشفّراً باستخدام Android Keystore. إدخاله داخل التطبيق يجعل المفتاح متاحاً للتطبيق على جهازك؛ للاستخدام العام أو توزيع التطبيق يُفضّل تمرير الطلبات عبر خادم آمن حتى لا يمكن استخراج مفتاحك من التطبيق أو حركة الشبكة.");
+
         addCard(content, "أذونات التطبيق",
                 "يمكنك مراجعة إذن الظهور فوق التطبيقات من إعدادات النظام.");
         addAction(content, "فتح إعدادات الظهور فوق التطبيقات", () -> openOverlaySettings());
