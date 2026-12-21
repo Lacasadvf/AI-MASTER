@@ -41,8 +41,9 @@ public class MainActivity extends Activity {
 
     private GradientDrawable rounded(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color);
+        shape.setColor(Color.argb(172, Color.red(color), Color.green(color), Color.blue(color)));
         shape.setCornerRadius(dp(radius));
+        shape.setStroke(dp(1), Color.argb(72, 235, 246, 255));
         return shape;
     }
 
@@ -70,7 +71,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackground(rounded(PANEL, 16));
+        card.setBackground(rounded(PANEL, 22));
         TextView title = text(heading, 17, Color.WHITE, true);
         TextView detail = text(description, 14, Color.rgb(190, 202, 216), false);
         detail.setPadding(0, dp(7), 0, 0);
@@ -88,7 +89,7 @@ public class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextSize(15);
         button.setTextColor(Color.WHITE);
-        button.setBackground(rounded(ACCENT, 12));
+        button.setBackground(rounded(ACCENT, 1000));
         button.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
