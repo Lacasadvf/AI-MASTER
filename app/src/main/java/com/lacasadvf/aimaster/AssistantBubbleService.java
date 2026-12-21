@@ -124,19 +124,12 @@ public class AssistantBubbleService extends Service {
                 .setNegativeButton("إغلاق", (d, which) -> d.dismiss())
                 .setNeutralButton("إيقاف الفقاعة", (d, which) -> stopSelf())
                 .create();
-        dialog.getWindow();
-        dialog.setOnShowListener(d -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-                dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            }
-        });
         try {
-            dialog.show();
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
                 dialog.getWindow().setBackgroundDrawable(glass(Color.rgb(20, 29, 42), Color.rgb(125, 190, 235)));
             }
+            dialog.show();
         } catch (Exception e) {
             Toast.makeText(this, "تعذر فتح نافذة الأوامر", Toast.LENGTH_SHORT).show();
         }
