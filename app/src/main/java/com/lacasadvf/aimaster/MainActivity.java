@@ -2,49 +2,228 @@ package com.lacasadvf.aimaster;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private static final int BG = Color.rgb(13, 18, 25);
+    private static final int PANEL = Color.rgb(25, 34, 45);
+    private static final int ACCENT = Color.rgb(63, 156, 245);
+    private LinearLayout content;
+    private TextView pageTitle;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        showHome();
+    }
 
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radius));
+        return shape;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private void addSpace(LinearLayout parent, int height) {
+        View space = new View(this);
+        parent.addView(space, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private void addLabel(LinearLayout parent, String value, int size, boolean bold) {
+        TextView label = text(value, size, Color.WHITE, bold);
+        label.setPadding(0, dp(5), 0, dp(5));
+        parent.addView(label);
+    }
+
+    private void addCard(LinearLayout parent, String heading, String description) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(rounded(PANEL, 16));
+        TextView title = text(heading, 17, Color.WHITE, true);
+        TextView detail = text(description, 14, Color.rgb(190, 202, 216), false);
+        detail.setPadding(0, dp(7), 0, 0);
+        card.addView(title);
+        card.addView(detail);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(12);
+        parent.addView(card, params);
+    }
+
+    private void addAction(LinearLayout parent, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(15);
+        button.setTextColor(Color.WHITE);
+        button.setBackground(rounded(ACCENT, 12));
+        button.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        params.bottomMargin = dp(10);
+        parent.addView(button, params);
+    }
+
+    private void buildShell(String title) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(28, 48, 28, 28);
-        root.setBackgroundColor(0xFF101820);
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(18), dp(18), dp(18), dp(10));
 
-        TextView title = new TextView(this);
-        title.setText("AI MASTER");
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(30);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pageTitle = text(title, 25, Color.WHITE, true);
+        pageTitle.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(pageTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
 
-        TextView status = new TextView(this);
-        status.setText("Prototype 0.1.0\\n\\nYour assistant foundation is installed.\\n\\nNext: add the floating control, then request screen-capture and accessibility permissions with clear user consent.");
-        status.setTextColor(0xFFE2E8F0);
-        status.setTextSize(16);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(8, 32, 8, 32);
-        root.addView(status, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, dp(8), 0, dp(12));
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        Button info = new Button(this);
-        info.setText("About this prototype");
-        info.setOnClickListener(v -> status.setText(
-                "AI MASTER is an early prototype. It does not control games yet.\\n\\nScreen capture and touch automation will require explicit Android permissions and will include a visible stop control."));
-        root.addView(info, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, dp(8), 0, 0);
+        addNavButton(nav, "الرئيسية", () -> showHome());
+        addNavButton(nav, "الأدوات", () -> showTools());
+        addNavButton(nav, "الإعدادات", () -> showSettings());
+        root.addView(nav, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
         setContentView(root);
+    }
+
+    private void addNavButton(LinearLayout nav, String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(12);
+        button.setTextColor(Color.WHITE);
+        button.setBackgroundColor(Color.TRANSPARENT);
+        button.setOnClickListener(v -> action.run());
+        nav.addView(button, new LinearLayout.LayoutParams(0, dp(50), 1));
+    }
+
+    private void showHome() {
+        buildShell("AI MASTER");
+        TextView welcome = text("مساعدك الذكي للألعاب", 20, Color.WHITE, true);
+        welcome.setGravity(Gravity.CENTER);
+        welcome.setPadding(0, dp(18), 0, dp(8));
+        content.addView(welcome);
+        TextView intro = text(
+                "أهلاً بك. من هنا يمكنك فحص جاهزية هاتفك وإدارة إعدادات المساعد.",
+                15, Color.rgb(198, 209, 221), false);
+        intro.setGravity(Gravity.CENTER);
+        intro.setPadding(dp(8), 0, dp(8), dp(18));
+        content.addView(intro);
+
+        addCard(content, "لوحة التحكم",
+                "تابع حالة الأذونات وإعدادات تشغيل المساعد من مكان واحد.");
+        addAction(content, "فحص جاهزية الهاتف", () -> showDiagnostics());
+        addAction(content, "استكشاف الأدوات", () -> showTools());
+
+        addCard(content, "حالة الإصدار",
+                "الإصدار 0.2.0 • نسخة أولية قيد التطوير. التحكم الفعلي بالألعاب غير مفعّل بعد.");
+    }
+
+    private void showTools() {
+        buildShell("الأدوات");
+        addCard(content, "فحص الجهاز",
+                "اعرض إصدار أندرويد وحالة الإذن المطلوب للظهور فوق التطبيقات.");
+        addAction(content, "تشغيل فحص الجهاز", () -> showDiagnostics());
+        addCard(content, "النافذة العائمة",
+                "يتطلب إظهار عناصر فوق التطبيقات موافقتك من إعدادات أندرويد.");
+        addAction(content, "إعداد إذن الظهور فوق التطبيقات", () -> openOverlaySettings());
+        addCard(content, "مساعدة الألعاب",
+                "سيتم تفعيل تحليل الشاشة وأدوات المساعدة بعد إضافة خدماتها واختبارها. لا ينفذ هذا الإصدار نقرات داخل الألعاب.");
+    }
+
+    private void showSettings() {
+        buildShell("الإعدادات");
+        addCard(content, "أذونات التطبيق",
+                "يمكنك مراجعة إذن الظهور فوق التطبيقات من إعدادات النظام.");
+        addAction(content, "فتح إعدادات الظهور فوق التطبيقات", () -> openOverlaySettings());
+        addAction(content, "معلومات التطبيق", () -> {
+            try {
+                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(this, "تعذر فتح إعدادات التطبيق", Toast.LENGTH_SHORT).show();
+            }
+        });
+        addCard(content, "الخصوصية والسلامة",
+                "لن يبدأ التطبيق تسجيل الشاشة أو تنفيذ أي إجراء دون موافقتك الصريحة. يمكنك إيقاف الأذونات من إعدادات أندرويد.");
+        addCard(content, "حول AI MASTER",
+                "مساعد ألعاب لنظام أندرويد. هذه نسخة أولية، والميزات المتقدمة ما زالت قيد التطوير.");
+    }
+
+    private void showDiagnostics() {
+        buildShell("فحص الجاهزية");
+        boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+        addCard(content, "إصدار أندرويد", "Android " + Build.VERSION.RELEASE
+                + " (API " + Build.VERSION.SDK_INT + ")");
+        addCard(content, "إذن الظهور فوق التطبيقات",
+                overlay ? "مسموح" : "غير ممنوح — افتح الإعدادات لمنحه إذا رغبت.");
+        addCard(content, "حالة المساعد",
+                "واجهة التطبيق تعمل. خدمات التحكم وتحليل الألعاب لم تُضف بعد إلى هذا الإصدار.");
+        if (!overlay) {
+            addAction(content, "منح إذن الظهور فوق التطبيقات", () -> openOverlaySettings());
+        }
+        addAction(content, "إعادة الفحص", () -> showDiagnostics());
+        addAction(content, "العودة للرئيسية", () -> showHome());
+    }
+
+    private void openOverlaySettings() {
+        if (Build.VERSION.SDK_INT < 23) {
+            Toast.makeText(this, "هذا الإذن غير مطلوب على إصدار أندرويد الحالي", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "الإذن ممنوح بالفعل", Toast.LENGTH_SHORT).show();
+            showDiagnostics();
+            return;
+        }
+        try {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر فتح إعدادات الإذن", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
     }
 }
