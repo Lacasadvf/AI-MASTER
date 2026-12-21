@@ -13,7 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Minimal Responses API client. Never logs or persists the API key. */
+/**
+ * OpenAI-compatible Chat Completions client.
+ * Works with OpenRouter and providers exposing a compatible HTTPS endpoint.
+ */
 public final class OpenAIClient {
     public interface Callback {
         void onSuccess(String text);
@@ -21,9 +24,6 @@ public final class OpenAIClient {
     }
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final String ENDPOINT = "https://api.openai.com/v1/responses";
-    private static final String MODEL = "gpt-6.3-astra";
-
     private OpenAIClient() {}
 
     public static void send(Context context, String prompt, Callback callback) {
@@ -32,14 +32,25 @@ public final class OpenAIClient {
             try {
                 String apiKey = ApiKeyStore.read(context);
                 if (apiKey == null || apiKey.trim().isEmpty()) {
-                    throw new IllegalStateException("أضف مفتاح OpenAI API من صفحة الإعدادات أولاً.");
+                    throw new IllegalStateException("أضف مفتاح مزود الذكاء الاصطناعي من الإعدادات أولاً.");
                 }
-                JSONObject body = new JSONObject();
-                body.put("model", MODEL);
-                body.put("input", prompt);
-                body.put("max_output_tokens", 500);
 
-                connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+                JSONObject body = new JSONObject();
+                body.put("model", AIProviderSettings.model(context));
+                JSONArray messages = new JSONArray();
+                JSONObject system = new JSONObject();
+                system.put("role", "system");
+                system.put("content", "أنت مساعد AI MASTER. أجب بالعربية بوضوح. لا تدّع تنفيذ أي إجراء على الهاتف؛ أنت تقدم إرشادات فقط ما لم تتوفر أداة تنفيذ موثوقة.");
+                messages.put(system);
+                JSONObject user = new JSONObject();
+                user.put("role", "user");
+                user.put("content", prompt);
+                messages.put(user);
+                body.put("messages", messages);
+                body.put("temperature", 0.2);
+                body.put("max_tokens", 700);
+
+                connection = (HttpURLConnection) new URL(AIProviderSettings.endpoint(context)).openConnection();
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(60000);
@@ -57,8 +68,7 @@ public final class OpenAIClient {
                 int status = connection.getResponseCode();
                 InputStream stream = status >= 200 && status < 300
                         ? connection.getInputStream() : connection.getErrorStream();
-                String responseBody = readAll(stream);
-                JSONObject response = new JSONObject(responseBody);
+                JSONObject response = new JSONObject(readAll(stream));
 
                 if (status < 200 || status >= 300) {
                     String message = "خطأ API (" + status + ")";
@@ -67,33 +77,17 @@ public final class OpenAIClient {
                     throw new IllegalStateException(message);
                 }
 
-                String outputText = response.optString("output_text", "");
-                if (outputText.isEmpty()) {
-                    JSONArray output = response.optJSONArray("output");
-                    if (output != null) {
-                        StringBuilder collected = new StringBuilder();
-                        for (int i = 0; i < output.length(); i++) {
-                            JSONObject item = output.optJSONObject(i);
-                            if (item == null) continue;
-                            JSONArray content = item.optJSONArray("content");
-                            if (content == null) continue;
-                            for (int j = 0; j < content.length(); j++) {
-                                JSONObject part = content.optJSONObject(j);
-                                if (part != null && "output_text".equals(part.optString("type"))) {
-                                    collected.append(part.optString("text"));
-                                }
-                            }
-                        }
-                        outputText = collected.toString();
-                    }
+                JSONArray choices = response.optJSONArray("choices");
+                if (choices == null || choices.length() == 0) {
+                    throw new IllegalStateException("لم يُرجع المزود أي إجابة.");
                 }
-                if (outputText.trim().isEmpty()) {
-                    throw new IllegalStateException("وصل رد من OpenAI لكن لم أجد نصاً قابلاً للعرض.");
-                }
-                callback.onSuccess(outputText.trim());
+                JSONObject message = choices.getJSONObject(0).optJSONObject("message");
+                String answer = message == null ? "" : message.optString("content", "");
+                if (answer.trim().isEmpty()) throw new IllegalStateException("وصل رد فارغ من مزود الذكاء الاصطناعي.");
+                callback.onSuccess(answer.trim());
             } catch (Exception e) {
                 String message = e.getMessage();
-                callback.onError(message == null ? "تعذر الاتصال بخدمة OpenAI." : message);
+                callback.onError(message == null ? "تعذر الاتصال بمزود الذكاء الاصطناعي." : message);
             } finally {
                 if (connection != null) connection.disconnect();
             }
