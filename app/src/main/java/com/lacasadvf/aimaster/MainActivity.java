@@ -3,7 +3,6 @@ package com.lacasadvf.aimaster;
 import android.app.Activity;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.view.accessibility.AccessibilityManager;
-import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Color;
@@ -155,7 +154,7 @@ public class MainActivity extends Activity {
         addAction(content, "استكشاف الأدوات", () -> showTools());
 
         addCard(content, "حالة الإصدار",
-                "الإصدار 0.2.0 • نسخة أولية قيد التطوير. التحكم الفعلي بالألعاب غير مفعّل بعد.");
+                "الإصدار 0.3.0 • خدمة التحكم المصرّح بها قيد التجربة. اللعب التلقائي غير مفعّل بعد.");
     }
 
     private void showTools() {
@@ -163,7 +162,6 @@ public class MainActivity extends Activity {
         addCard(content, "فحص الجهاز",
                 "اعرض إصدار أندرويد وحالة الإذن المطلوب للظهور فوق التطبيقات.");
         addAction(content, "تشغيل فحص الجهاز", () -> showDiagnostics());
-        addAction(content, "تفعيل خدمة التحكم المساعد", () -> openAccessibilitySettings());
         addCard(content, "النافذة العائمة",
                 "يتطلب إظهار عناصر فوق التطبيقات موافقتك من إعدادات أندرويد.");
         addAction(content, "إعداد إذن الظهور فوق التطبيقات", () -> openOverlaySettings());
@@ -211,7 +209,25 @@ public class MainActivity extends Activity {
         addAction(content, "العودة للرئيسية", () -> showHome());
     }
 
-    private boolean isAccessibilityEnabled() {\n        AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);\n        if (manager == null) return false;\n        String expected = getPackageName() + "/" + AIControlService.class.getName();\n        for (AccessibilityServiceInfo info : manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {\n            if (info.getId() != null && info.getId().equalsIgnoreCase(expected)) return true;\n        }\n        return false;\n    }\n\n    private void openAccessibilitySettings() {\n        try {\n            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));\n        } catch (Exception e) {\n            Toast.makeText(this, "تعذر فتح إعدادات إمكانية الوصول", Toast.LENGTH_LONG).show();\n        }\n    }\n\n    private void openOverlaySettings() {
+    private boolean isAccessibilityEnabled() {
+        AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (manager == null) return false;
+        String expected = getPackageName() + "/" + AIControlService.class.getName();
+        for (AccessibilityServiceInfo info : manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            if (info.getId() != null && info.getId().equalsIgnoreCase(expected)) return true;
+        }
+        return false;
+    }
+
+    private void openAccessibilitySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر فتح إعدادات إمكانية الوصول", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openOverlaySettings() {
         if (Build.VERSION.SDK_INT < 23) {
             Toast.makeText(this, "هذا الإذن غير مطلوب على إصدار أندرويد الحالي", Toast.LENGTH_LONG).show();
             return;
