@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private static final int ACCENT = Color.rgb(63, 156, 245);
     private LinearLayout content;
     private TextView pageTitle;
+    private boolean diagnosticsVisible = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +96,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildShell(String title) {
+        diagnosticsVisible = false;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -192,6 +194,7 @@ public class MainActivity extends Activity {
 
     private void showDiagnostics() {
         buildShell("فحص الجاهزية");
+        diagnosticsVisible = true;
         boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
         addCard(content, "إصدار أندرويد", "Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")");
@@ -212,9 +215,32 @@ public class MainActivity extends Activity {
     private boolean isAccessibilityEnabled() {
         AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
         if (manager == null) return false;
-        String expected = getPackageName() + "/" + AIControlService.class.getName();
-        for (AccessibilityServiceInfo info : manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
-            if (info.getId() != null && info.getId().equalsIgnoreCase(expected)) return true;
+
+        final String appPackage = getPackageName();
+        final String fullServiceName = AIControlService.class.getName();
+        final String shortServiceId = appPackage + "/." + AIControlService.class.getSimpleName();
+        final String fullServiceId = appPackage + "/" + fullServiceName;
+
+        for (AccessibilityServiceInfo info :
+                manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            // Android/OEM versions may format getId() differently. Prefer the resolved
+            // component's package + class, then accept both documented ID formats.
+            android.content.pm.ResolveInfo resolved = info.getResolveInfo();
+            if (resolved != null && resolved.serviceInfo != null) {
+                String servicePackage = resolved.serviceInfo.packageName;
+                String serviceName = resolved.serviceInfo.name;
+                if (appPackage.equals(servicePackage) &&
+                        (fullServiceName.equals(serviceName) ||
+                         (serviceName != null && serviceName.endsWith("." + AIControlService.class.getSimpleName())))) {
+                    return true;
+                }
+            }
+
+            String id = info.getId();
+            if (id != null && (id.equalsIgnoreCase(shortServiceId) ||
+                               id.equalsIgnoreCase(fullServiceId))) {
+                return true;
+            }
         }
         return false;
     }
@@ -249,5 +275,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Re-check after the user returns from Android Accessibility settings.
+        if (diagnosticsVisible) showDiagnostics();
     }
 }
