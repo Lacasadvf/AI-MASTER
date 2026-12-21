@@ -154,6 +154,19 @@ public class MainActivity extends Activity {
         addCard(content, "لوحة التحكم",
                 "تابع حالة الأذونات وإعدادات تشغيل المساعد من مكان واحد.");
         addAction(content, "فحص جاهزية الهاتف", () -> showDiagnostics());
+        addAction(content, "تفعيل المساعد العائم ✦", () -> {
+            if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "امنح إذن الظهور فوق التطبيقات لتفعيل الفقاعة.", Toast.LENGTH_LONG).show();
+                openOverlaySettings();
+                return;
+            }
+            try {
+                startService(new Intent(this, AssistantBubbleService.class));
+                Toast.makeText(this, "ظهرت فقاعة AI MASTER العائمة.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "تعذر تفعيل المساعد العائم.", Toast.LENGTH_LONG).show();
+            }
+        });
         addAction(content, "استكشاف الأدوات", () -> showTools());
 
         addCard(content, "حالة الإصدار",
