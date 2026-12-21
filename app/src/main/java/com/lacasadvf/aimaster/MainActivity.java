@@ -229,6 +229,27 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "تعذر حفظ المفتاح: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
+        addAction(content, "اختبار اتصال OpenAI", () -> {
+            Toast.makeText(this, "جارٍ اختبار الاتصال بنموذج OpenAI...", Toast.LENGTH_SHORT).show();
+            OpenAIClient.send(getApplicationContext(),
+                    "أجب بالعربية بجملة قصيرة: هل اتصال AI MASTER بخدمة OpenAI يعمل؟",
+                    new OpenAIClient.Callback() {
+                        @Override public void onSuccess(String answer) {
+                            runOnUiThread(() -> new android.app.AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("نجح اتصال OpenAI")
+                                    .setMessage(answer)
+                                    .setPositiveButton("حسناً", null)
+                                    .show());
+                        }
+                        @Override public void onError(String message) {
+                            runOnUiThread(() -> new android.app.AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("فشل الاتصال")
+                                    .setMessage(message)
+                                    .setPositiveButton("حسناً", null)
+                                    .show());
+                        }
+                    });
+        });
         addAction(content, "حذف المفتاح المحفوظ", () -> {
             ApiKeyStore.clear(this);
             apiKeyInput.setText("");
