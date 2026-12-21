@@ -8,6 +8,8 @@ import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -27,6 +29,7 @@ public class AssistantBubbleService extends Service {
     private WindowManager windowManager;
     private View bubble;
     private boolean showing = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     public void onCreate() {
@@ -115,10 +118,16 @@ public class AssistantBubbleService extends Service {
                 .setPositiveButton("إرسال الأمر", (d, which) -> {
                     String value = command.getText().toString().trim();
                     if (!value.isEmpty()) {
-                        // Do not claim execution until the AI model + action engine are connected.
-                        Toast.makeText(this,
-                                "تم استلام الأمر. محرك تنفيذ أوامر الذكاء الاصطناعي لم يُربط بعد.",
-                                Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "جارٍ إرسال الأمر إلى OpenAI...", Toast.LENGTH_SHORT).show();
+                        OpenAIClient.send(getApplicationContext(), value, new OpenAIClient.Callback() {
+                            @Override public void onSuccess(String answer) {
+                                mainHandler.post(() -> showModelReply(answer));
+                            }
+                            @Override public void onError(String message) {
+                                mainHandler.post(() -> Toast.makeText(AssistantBubbleService.this,
+                                        message, Toast.LENGTH_LONG).show());
+                            }
+                        });
                     }
                 })
                 .setNegativeButton("إغلاق", (d, which) -> d.dismiss())
@@ -132,6 +141,28 @@ public class AssistantBubbleService extends Service {
             dialog.show();
         } catch (Exception e) {
             Toast.makeText(this, "تعذر فتح نافذة الأوامر", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showModelReply(String answer) {
+        TextView reply = new TextView(this);
+        reply.setText(answer);
+        reply.setTextColor(Color.WHITE);
+        reply.setTextSize(16);
+        reply.setPadding(dp(18), dp(16), dp(18), dp(16));
+        reply.setBackground(glass(Color.rgb(20, 29, 42), Color.rgb(125, 190, 235)));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("رد OpenAI")
+                .setView(reply)
+                .setPositiveButton("حسناً", (d, w) -> d.dismiss())
+                .create();
+        try {
+            dialog.show();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, answer, Toast.LENGTH_LONG).show();
         }
     }
 
